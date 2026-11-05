@@ -168,3 +168,155 @@ def extract_documents(
         return extract_from_text(file_input)
     else:
         raise ValueError(f"Dinh dang file '{file_type}' khong duoc ho tro")
+
+
+
+def format_context_header(
+    document_title: str = "",
+    course_code: str = "",
+    course_name: str = "",
+    page_number: int = 1,
+) -> str:
+    """
+    Tạo header ngữ cảnh chuẩn học thuật tiêm vào đầu mỗi chunk:
+    Ví dụ: [Tai lieu: Giao trinh DSA | Mon hoc: CS101 - Cau truc du lieu | Trang: 12]
+    """
+    parts = []
+    if document_title:
+        parts.append(f"Tai lieu: {document_title}")
+    if course_code or course_name:
+        course_str = f"{course_code} - {course_name}".strip(" -")
+        parts.append(f"Mon hoc: {course_str}")
+    if page_number:
+        parts.append(f"Trang: {page_number}")
+
+    header_body = " | ".join(parts)
+    return f"[{header_body}]"
+
+
+class AcademicSemanticSplitter:
+    """
+    Bộ cắt văn bản đệ quy có nhận thức ranh giới câu và đoạn văn.
+    Bảo toàn cấu trúc học thuật, ngắt tại dấu chấm câu và tiêm Context Header.
+    """
+
+    def __init__(
+        self,
+        chunk_size: int = 600,
+        chunk_overlap: int = 120,
+        separators: List[str] = None,
+    ):
+        self.chunk_size = chunk_size
+        self.chunk_overlap = chunk_overlap
+        self.separators = separators or ["\n\n", "\n", ". ", "? ", "! ", "; ", " "]
+
+    def _split_text(self, text: str) -> List[str]:
+        """Tách văn bản theo kích thước và ranh giới separators."""
+        text = text.strip()
+        if not text:
+            return []
+        if len(text) <= self.chunk_size:
+            return [text]
+
+        # Tìm separator xuất hiện trong text
+        chosen_sep = None
+        for sep in self.separators:
+            if sep in text:
+                chosen_sep = sep
+                break
+
+        if not chosen_sep:
+            # Fallback cắt thô nếu không còn separator nào
+            chunks = []
+            start = 0
+            while start < len(text):
+                end = min(start + self.chunk_size, len(text))
+                chunks.append(text[start:end].strip())
+                if end == len(text):
+                    break
+                start += max(1, self.chunk_size - self.chunk_overlap)
+            return [c for c in chunks if c]
+
+        splits = text.split(chosen_sep)
+        chunks = []
+        current_chunk = []
+        current_len = 0
+
+        for piece in splits:
+            if not piece:
+                continue
+            piece_str = piece + chosen_sep
+            piece_len = len(piece_str)
+
+            if current_len + piece_len > self.chunk_size and current_chunk:
+                combined = "".join(current_chunk).strip()
+                if combined:
+                    chunks.append(combined)
+
+                # Giữ lại overlap
+                overlap_chunk = []
+                overlap_len = 0
+                for item in reversed(current_chunk):
+                    if overlap_len + len(item) <= self.chunk_overlap:
+                        overlap_chunk.insert(0, item)
+                        overlap_len += len(item)
+                    else:
+                        break
+                current_chunk = overlap_chunk
+                current_len = overlap_len
+
+            current_chunk.append(piece_str)
+            current_len += piece_len
+
+        if current_chunk:
+            combined = "".join(current_chunk).strip()
+            if combined:
+                chunks.append(combined)
+
+        return chunks
+
+    def split_raw_documents(
+        self,
+        raw_docs: List[RawDocument],
+        course_code: str = "",
+        course_name: str = "",
+        document_title: str = "",
+    ) -> List[DocumentChunkResult]:
+        """
+        Cắt danh sách RawDocument thành DocumentChunkResult kèm Header ngữ cảnh.
+        """
+        results = []
+        global_chunk_idx = 0
+
+        for doc in raw_docs:
+            raw_text = doc.content.strip()
+            if not raw_text:
+                continue
+
+            text_chunks = self._split_text(raw_text)
+            for chunk_str in text_chunks:
+                header = format_context_header(
+                    document_title=document_title,
+                    course_code=course_code,
+                    course_name=course_name,
+                    page_number=doc.page_number,
+                )
+                enriched = f"{header}\n---\n{chunk_str}"
+
+                results.append(
+                    DocumentChunkResult(
+                        chunk_index=global_chunk_idx,
+                        chunk_text=chunk_str,
+                        enriched_text=enriched,
+                        page_number=doc.page_number,
+                        metadata={
+                            "document_title": document_title,
+                            "course_code": course_code,
+                            "course_name": course_name,
+                            **doc.metadata,
+                        },
+                    )
+                )
+                global_chunk_idx += 1
+
+        return results

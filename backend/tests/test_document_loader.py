@@ -85,3 +85,43 @@ def test_extract_pdf_document_mocked():
 def test_extract_unsupported_type_raises_value_error():
     with pytest.raises(ValueError, match="khong duoc ho tro"):
         extract_documents(b"dummy_data", file_type="mp4")
+
+
+
+def test_format_context_header():
+    from app.services.document_loader import format_context_header
+    header = format_context_header(
+        document_title="Giao trinh DSA",
+        course_code="CS101",
+        course_name="Cau truc du lieu",
+        page_number=12,
+    )
+    assert "[Tai lieu: Giao trinh DSA" in header
+    assert "Mon hoc: CS101 - Cau truc du lieu" in header
+    assert "Trang: 12]" in header
+
+
+def test_splitter_respects_sentence_boundary_and_creates_context():
+    from app.services.document_loader import AcademicSemanticSplitter
+    splitter = AcademicSemanticSplitter(chunk_size=120, chunk_overlap=30)
+    doc = RawDocument(
+        content=(
+            "Cau truc cay nhi phan la tap hop cac nut. "
+            "Moi nut co toi da hai con la con trai va con phai. "
+            "Cay rong la cay khong chua nut nao. "
+            "Nut goc la nut cao nhat trong cay khong co nut cha."
+        ),
+        page_number=5,
+        metadata={},
+    )
+    chunks = splitter.split_raw_documents(
+        raw_docs=[doc],
+        course_code="CS101",
+        course_name="DSA",
+        document_title="Giao trinh CSDL",
+    )
+    assert len(chunks) >= 2
+    for chunk in chunks:
+        assert chunk.page_number == 5
+        assert chunk.enriched_text.startswith("[Tai lieu: Giao trinh CSDL")
+        assert chunk.chunk_text in chunk.enriched_text
