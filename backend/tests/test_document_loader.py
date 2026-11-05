@@ -6,10 +6,11 @@ from app.services.document_loader import (
     RawDocument,
     DocumentChunkResult,
     clean_academic_text,
-    extract_from_text,
-    extract_from_docx,
     extract_from_pdf,
     extract_documents,
+    format_context_header,
+    AcademicSemanticSplitter,
+    AcademicDocumentLoader,
 )
 
 
@@ -87,9 +88,7 @@ def test_extract_unsupported_type_raises_value_error():
         extract_documents(b"dummy_data", file_type="mp4")
 
 
-
 def test_format_context_header():
-    from app.services.document_loader import format_context_header
     header = format_context_header(
         document_title="Giao trinh DSA",
         course_code="CS101",
@@ -102,7 +101,6 @@ def test_format_context_header():
 
 
 def test_splitter_respects_sentence_boundary_and_creates_context():
-    from app.services.document_loader import AcademicSemanticSplitter
     splitter = AcademicSemanticSplitter(chunk_size=120, chunk_overlap=30)
     doc = RawDocument(
         content=(
@@ -125,3 +123,36 @@ def test_splitter_respects_sentence_boundary_and_creates_context():
         assert chunk.page_number == 5
         assert chunk.enriched_text.startswith("[Tai lieu: Giao trinh CSDL")
         assert chunk.chunk_text in chunk.enriched_text
+
+
+def test_loader_process_text_file_pipeline():
+    loader = AcademicDocumentLoader(chunk_size=100, chunk_overlap=20)
+    text_content = (
+        "Chuong 1: Do phuc tap thuat toan.\n\n"
+        "Do phuc tap thoi gian O(1) la tot nhat. "
+        "Do phuc tap O(log n) xuat hien trong tim kiem nhi phan. "
+        "Do phuc tap O(n) la tuyen tinh. "
+        "Do phuc tap O(n^2) xuat hien trong cac thuat toan sap xep co ban nhu Bubble Sort."
+    ).encode("utf-8")
+
+    chunks = loader.process_file(
+        file_input=text_content,
+        file_name="thuat_toan.txt",
+        file_type="txt",
+        course_code="IT3010",
+        course_name="Giai thuat",
+    )
+
+    assert len(chunks) >= 1
+    assert all(isinstance(c, DocumentChunkResult) for c in chunks)
+    assert chunks[0].page_number == 1
+    assert "IT3010" in chunks[0].enriched_text
+    assert chunks[0].chunk_index == 0
+
+
+def test_document_loader_reexport():
+    import document_loader as root_loader
+    assert hasattr(root_loader, "AcademicDocumentLoader")
+    assert hasattr(root_loader, "document_loader")
+    assert hasattr(root_loader, "clean_academic_text")
+    assert hasattr(root_loader, "extract_documents")

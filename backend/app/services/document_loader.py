@@ -2,7 +2,7 @@ import io
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Any, List, Union, BinaryIO
+from typing import Dict, Any, List, Union, BinaryIO, Optional
 
 import docx
 import pypdf
@@ -48,7 +48,7 @@ def clean_academic_text(text: str) -> str:
 
     for para in paragraphs:
         lines = [re.sub(r"[ \t]+", " ", line).strip() for line in para.split("\n")]
-        lines = [l for l in lines if l]
+        lines = [line for line in lines if line]
         if not lines:
             continue
 
@@ -170,7 +170,6 @@ def extract_documents(
         raise ValueError(f"Dinh dang file '{file_type}' khong duoc ho tro")
 
 
-
 def format_context_header(
     document_title: str = "",
     course_code: str = "",
@@ -204,7 +203,7 @@ class AcademicSemanticSplitter:
         self,
         chunk_size: int = 600,
         chunk_overlap: int = 120,
-        separators: List[str] = None,
+        separators: Optional[List[str]] = None,
     ):
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
@@ -320,3 +319,51 @@ class AcademicSemanticSplitter:
                 global_chunk_idx += 1
 
         return results
+
+
+class AcademicDocumentLoader:
+    """
+    Facade xử lý toàn diện quy trình nạp tài liệu học thuật:
+    Nhận file (path/bytes) -> Trích xuất trang (PDF/DOCX/TXT) -> Cắt chunk semantic -> Tiêm header ngữ cảnh.
+    """
+
+    def __init__(
+        self,
+        chunk_size: int = 600,
+        chunk_overlap: int = 120,
+    ):
+        self.chunk_size = chunk_size
+        self.chunk_overlap = chunk_overlap
+        self.splitter = AcademicSemanticSplitter(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+        )
+
+    def process_file(
+        self,
+        file_input: Union[str, bytes, BinaryIO],
+        file_name: str,
+        file_type: str,
+        course_code: str = "",
+        course_name: str = "",
+    ) -> List[DocumentChunkResult]:
+        """
+        Nạp file, phân tách nội dung theo trang và cắt thành danh sách chunks chuẩn hóa.
+        """
+        # 1. Trích xuất trang bảo toàn page_number
+        raw_documents = extract_documents(file_input=file_input, file_type=file_type)
+        if not raw_documents:
+            return []
+
+        # 2. Cắt chunk và tiêm ngữ cảnh
+        chunks = self.splitter.split_raw_documents(
+            raw_docs=raw_documents,
+            course_code=course_code,
+            course_name=course_name,
+            document_title=file_name,
+        )
+        return chunks
+
+
+# Singleton instance
+document_loader = AcademicDocumentLoader()
