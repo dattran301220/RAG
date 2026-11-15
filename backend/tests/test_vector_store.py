@@ -27,4 +27,100 @@ def test_vector_store_service_init():
     service = VectorStoreService()
     assert service.collection_name == settings.QDRANT_COLLECTION_NAME
     assert service.vector_size == 768
-    assert service.client is not None
+    assert service.host == settings.QDRANT_HOST
+    assert service.port == settings.QDRANT_PORT
+
+
+def test_ensure_collection_exists_creates_when_missing():
+    """Kiểm tra tự động tạo collection mới nếu chưa tồn tại."""
+    from unittest.mock import MagicMock
+    from qdrant_client import models
+
+    service = VectorStoreService()
+    service.client = MagicMock()
+    service.client.collection_exists.return_value = False
+
+    success = service.ensure_collection_exists()
+
+    assert success is True
+    service.client.collection_exists.assert_called_once_with(service.collection_name)
+    service.client.create_collection.assert_called_once()
+    call_kwargs = service.client.create_collection.call_args[1]
+    assert call_kwargs["collection_name"] == service.collection_name
+    vectors_config = call_kwargs["vectors_config"]
+    assert isinstance(vectors_config, models.VectorParams)
+    assert vectors_config.size == service.vector_size
+    assert vectors_config.distance == models.Distance.COSINE
+
+
+def test_ensure_collection_exists_skips_when_already_exists():
+    """Kiểm tra không tạo lại nếu collection đã tồn tại."""
+    from unittest.mock import MagicMock
+
+    service = VectorStoreService()
+    service.client = MagicMock()
+    service.client.collection_exists.return_value = True
+
+    success = service.ensure_collection_exists()
+
+    assert success is True
+    service.client.collection_exists.assert_called_once_with(service.collection_name)
+    service.client.create_collection.assert_not_called()
+
+
+def test_upsert_chunks_success():
+    """Kiểm tra đóng gói PointStruct và đẩy vector vào Qdrant."""
+    from unittest.mock import MagicMock
+    from qdrant_client import models
+
+    service = VectorStoreService()
+    service.client = MagicMock()
+
+    sample_chunks = [
+        {
+            "id": "c1111111-1111-1111-1111-111111111111",
+            "vector": [0.1] * 768,
+            "document_id": "doc-01",
+            "course_id": "IT3020",
+            "page_number": 3,
+            "chunk_text": "Cây nhị phân tìm kiếm BST",
+            "enriched_text": "[Tai lieu: DSA | Trang: 3]\n---\nCây nhị phân tìm kiếm BST",
+            "metadata": {"file_name": "dsa.pdf"},
+        },
+        {
+            "id": "c2222222-2222-2222-2222-222222222222",
+            "vector": [0.2] * 768,
+            "document_id": "doc-01",
+            "course_id": "IT3020",
+            "page_number": 4,
+            "chunk_text": "Cây AVL và phép quay",
+            "enriched_text": "[Tai lieu: DSA | Trang: 4]\n---\nCây AVL và phép quay",
+        },
+    ]
+
+    count = service.upsert_chunks(sample_chunks)
+
+    assert count == 2
+    service.client.upsert.assert_called_once()
+    call_kwargs = service.client.upsert.call_args[1]
+    assert call_kwargs["collection_name"] == service.collection_name
+    points = call_kwargs["points"]
+    assert len(points) == 2
+    assert isinstance(points[0], models.PointStruct)
+    assert points[0].id == "c1111111-1111-1111-1111-111111111111"
+    assert points[0].payload["course_id"] == "IT3020"
+    assert points[0].payload["page_number"] == 3
+    assert points[0].payload["file_name"] == "dsa.pdf"
+
+
+def test_upsert_chunks_empty_list():
+    """Kiểm tra danh sách rỗng thì trả về 0 và không gọi client.upsert."""
+    from unittest.mock import MagicMock
+
+    service = VectorStoreService()
+    service.client = MagicMock()
+
+    count = service.upsert_chunks([])
+
+    assert count == 0
+    service.client.upsert.assert_not_called()
