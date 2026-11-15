@@ -108,6 +108,75 @@ class VectorStoreService:
         )
         return len(points)
 
+    def search_similar_chunks(
+        self,
+        query_vector: List[float],
+        course_id: Optional[str] = None,
+        top_k: int = 5,
+        score_threshold: float = 0.5,
+    ) -> List[ScoredChunkResult]:
+        """
+        Tìm kiếm các đoạn văn có độ tương đồng ngữ nghĩa cao nhất với câu hỏi.
+        Hỗ trợ lọc metadata theo course_id nếu được cung cấp.
+        """
+        query_filter = None
+        if course_id:
+            query_filter = models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="course_id",
+                        match=models.MatchValue(value=course_id),
+                    )
+                ]
+            )
+
+        scored_points = self.client.search(
+            collection_name=self.collection_name,
+            query_vector=query_vector,
+            limit=top_k,
+            score_threshold=score_threshold,
+            query_filter=query_filter,
+        )
+
+        results: List[ScoredChunkResult] = []
+        for pt in scored_points:
+            payload = pt.payload or {}
+            metadata = {
+                k: v for k, v in payload.items()
+                if k not in {"document_id", "course_id", "page_number", "chunk_text", "enriched_text"}
+            }
+            results.append(
+                ScoredChunkResult(
+                    chunk_id=str(pt.id),
+                    document_id=payload.get("document_id", ""),
+                    course_id=payload.get("course_id", ""),
+                    page_number=payload.get("page_number", 1),
+                    chunk_text=payload.get("chunk_text", ""),
+                    score=float(pt.score),
+                    metadata=metadata,
+                )
+            )
+        return results
+
+    def delete_chunks_by_document(self, document_id: str) -> bool:
+        """
+        Xóa toàn bộ vector chunks thuộc về một tài liệu cụ thể khỏi Qdrant.
+        """
+        self.client.delete(
+            collection_name=self.collection_name,
+            points_selector=models.FilterSelector(
+                filter=models.Filter(
+                    must=[
+                        models.FieldCondition(
+                            key="document_id",
+                            match=models.MatchValue(value=document_id),
+                        )
+                    ]
+                )
+            ),
+        )
+        return True
+
 
 # Singleton instance
 vector_store_service = VectorStoreService()

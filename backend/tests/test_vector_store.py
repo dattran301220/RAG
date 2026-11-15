@@ -124,3 +124,93 @@ def test_upsert_chunks_empty_list():
 
     assert count == 0
     service.client.upsert.assert_not_called()
+
+
+def test_search_similar_chunks_without_filter():
+    """Kiểm tra tìm kiếm tương đồng khi không có bộ lọc môn học."""
+    from unittest.mock import MagicMock
+
+    service = VectorStoreService()
+    service.client = MagicMock()
+
+    # Giả lập kết quả trả về từ Qdrant
+    mock_point = MagicMock()
+    mock_point.id = "chunk-abc"
+    mock_point.score = 0.89
+    mock_point.payload = {
+        "document_id": "doc-1",
+        "course_id": "CS101",
+        "page_number": 10,
+        "chunk_text": "Giải thuật Dijkstra tìm đường đi ngắn nhất",
+        "author": "Nguyen Van A",
+    }
+    service.client.search.return_value = [mock_point]
+
+    query_vec = [0.05] * 768
+    results = service.search_similar_chunks(query_vector=query_vec, top_k=3, score_threshold=0.6)
+
+    assert len(results) == 1
+    assert isinstance(results[0], ScoredChunkResult)
+    assert results[0].chunk_id == "chunk-abc"
+    assert results[0].score == 0.89
+    assert results[0].chunk_text == "Giải thuật Dijkstra tìm đường đi ngắn nhất"
+    assert results[0].metadata["author"] == "Nguyen Van A"
+
+    service.client.search.assert_called_once_with(
+        collection_name=service.collection_name,
+        query_vector=query_vec,
+        limit=3,
+        score_threshold=0.6,
+        query_filter=None,
+    )
+
+
+def test_search_similar_chunks_with_course_filter():
+    """Kiểm tra tìm kiếm tương đồng có lọc theo môn học (course_id)."""
+    from unittest.mock import MagicMock
+    from qdrant_client import models
+
+    service = VectorStoreService()
+    service.client = MagicMock()
+    service.client.search.return_value = []
+
+    query_vec = [0.1] * 768
+    service.search_similar_chunks(query_vector=query_vec, course_id="IT3020")
+
+    service.client.search.assert_called_once()
+    call_kwargs = service.client.search.call_args[1]
+    assert call_kwargs["collection_name"] == service.collection_name
+    assert call_kwargs["limit"] == 5  # default top_k
+    assert call_kwargs["score_threshold"] == 0.5  # default score_threshold
+
+    q_filter = call_kwargs["query_filter"]
+    assert isinstance(q_filter, models.Filter)
+    assert len(q_filter.must) == 1
+    condition = q_filter.must[0]
+    assert condition.key == "course_id"
+    assert condition.match.value == "IT3020"
+
+
+def test_delete_chunks_by_document():
+    """Kiểm tra xóa toàn bộ chunks thuộc một document_id."""
+    from unittest.mock import MagicMock
+    from qdrant_client import models
+
+    service = VectorStoreService()
+    service.client = MagicMock()
+
+    result = service.delete_chunks_by_document("doc-to-delete")
+
+    assert result is True
+    service.client.delete.assert_called_once()
+    call_kwargs = service.client.delete.call_args[1]
+    assert call_kwargs["collection_name"] == service.collection_name
+
+    points_selector = call_kwargs["points_selector"]
+    assert isinstance(points_selector, models.FilterSelector)
+    filter_obj = points_selector.filter
+    assert isinstance(filter_obj, models.Filter)
+    assert len(filter_obj.must) == 1
+    condition = filter_obj.must[0]
+    assert condition.key == "document_id"
+    assert condition.match.value == "doc-to-delete"
