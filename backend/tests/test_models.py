@@ -3,6 +3,12 @@ from app.db import Base, Course, Document, DocumentChunk, ChatSession, ChatMessa
 
 def test_models_registered():
     """Kiểm tra toàn bộ 5 bảng cơ sở dữ liệu đã được định nghĩa và đăng ký thành công"""
+    assert Course is not None
+    assert Document is not None
+    assert DocumentChunk is not None
+    assert ChatSession is not None
+    assert ChatMessage is not None
+
     tables = Base.metadata.tables
     assert "courses" in tables
     assert "documents" in tables

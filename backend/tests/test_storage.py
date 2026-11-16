@@ -1,5 +1,4 @@
 import io
-import pytest
 from unittest.mock import MagicMock
 from app.services.storage import StorageService, storage_service
 from app.core.config import settings
@@ -31,7 +30,7 @@ def test_storage_service_mock_upload():
 
     dummy_data = io.BytesIO(b"Giao trinh hoc thuat RAG")
     file_name = "test_doc.txt"
-    
+
     result = service.upload_file(
         file_data=dummy_data,
         object_name=file_name,
