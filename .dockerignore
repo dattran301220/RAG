@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Git & OS
+.git/
+.gitignore
+.DS_Store
+Thumbs.db
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Local data & logs
+data/
+uploads/
+postgres_data/
+minio_data/
+qdrant_data/
+redis_data/
+*.log
+
+# Spec & Agent artifacts
+specs/
+.specify/
+.agents/
+.superpowers/

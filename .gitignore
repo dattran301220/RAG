@@ -12,22 +12,48 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+build/
+dist/
+*.egg-info/
 
-# Environment Variables (Bảo mật thông tin đăng nhập)
+# Environment Variables & Secrets (Bảo mật thông tin đăng nhập)
 .env
+.env.*
 !.env.example
+*.pem
+*.key
+*.cert
 
-# OS files
+# OS & Editor files
 .DS_Store
 Thumbs.db
-
-# IDE
+desktop.ini
 .vscode/
 .idea/
+*.swp
+*.swo
 
-# Local data & uploads
+# Local data & Docker volumes (Dữ liệu database, file upload nặng)
 data/
 uploads/
+postgres_data/
+minio_data/
+qdrant_data/
+redis_data/
+*.sqlite3
+*.db
 
-# Scratch & execution ledgers
+# Logs & background process runtime
+*.log
+celerybeat-schedule*
+*.pid
+
+# Scratch, Spec Kit & Agent local state (Không chia sẻ lên Git)
 .superpowers/
+.agents/
+specs/
+.specify/
+
+
+
+
