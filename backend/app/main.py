@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,11 +9,12 @@ from app.api.v1.healthy import router as healthy_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Khởi tạo schema cơ sở dữ liệu nếu bảng chưa tồn tại
-    try:
-        Base.metadata.create_all(bind=engine)
-    except Exception as e:
-        print(f"[Database Warning] Không thể kết nối hoặc tạo bảng: {e}")
+    # Khởi tạo schema cơ sở dữ liệu nếu bảng chưa tồn tại (bỏ qua khi chạy test)
+    if not os.getenv("TESTING"):
+        try:
+            Base.metadata.create_all(bind=engine)
+        except Exception as e:
+            print(f"[Database Warning] Không thể kết nối hoặc tạo bảng: {e}")
     yield
 
 
