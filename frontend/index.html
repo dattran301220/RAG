@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academic RAG Assistant — Tra cứu Học thuật</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand">
+      <span class="brand-badge">AI</span>
+      <span>Academic RAG Portal</span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="index.html" class="nav-link active">Hỏi đáp Sinh viên</a>
+      <a href="admin.html" class="nav-link">Quản trị Tài liệu</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="health-pill">
+        <span id="healthDot" class="health-dot"></span>
+        <span id="healthText">Đang kiểm tra...</span>
+      </div>
+      <button id="themeToggle" class="btn-icon" type="button">Chế độ tối</button>
+    </div>
+  </header>
+
+  <main class="chat-layout">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <h3>Bộ lọc truy vấn</h3>
+        <div class="form-group">
+          <label for="courseFilter">Mã môn học (tùy chọn)</label>
+          <input
+            id="courseFilter"
+            class="input-control"
+            type="text"
+            placeholder="Để trống để tìm tất cả..."
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="topKRange">
+            <span>Số đoạn trích dẫn (Top-K)</span>
+            <strong id="topKVal">5</strong>
+          </label>
+          <input id="topKRange" type="range" min="1" max="10" step="1" value="5" />
+        </div>
+
+        <div class="form-group">
+          <label for="thresholdRange">
+            <span>Ngưỡng tương đồng</span>
+            <strong id="thresholdVal">0.45</strong>
+          </label>
+          <input id="thresholdRange" type="range" min="0.2" max="0.85" step="0.05" value="0.45" />
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Câu hỏi gợi ý</h3>
+        <div class="sample-prompts">
+          <button type="button" class="sample-btn" data-prompt="Tóm tắt nội dung chính của chương 1 trong tài liệu.">
+            Tóm tắt nội dung chính của chương 1 trong tài liệu
+          </button>
+          <button type="button" class="sample-btn" data-prompt="Giải thích khái niệm và ví dụ minh họa có trong giáo trình.">
+            Giải thích khái niệm và ví dụ minh họa có trong giáo trình
+          </button>
+          <button type="button" class="sample-btn" data-prompt="Liệt kê các công thức hoặc định nghĩa quan trọng cần nhớ.">
+            Liệt kê các công thức hoặc định nghĩa quan trọng cần nhớ
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="chat-main">
+      <div id="chatMessages" class="chat-messages">
+        <div id="welcomeCard" class="welcome-card">
+          <h1>Trợ lý Tra cứu Học thuật Offline</h1>
+          <p>
+            Đặt câu hỏi dựa trên giáo trình, slide bài giảng và đề cương đã tải lên.
+            Mỗi câu trả lời đều kèm trích dẫn nguồn và số trang cụ thể.
+          </p>
+        </div>
+      </div>
+
+      <form id="chatForm" class="chat-composer">
+        <div class="composer-inner">
+          <textarea
+            id="questionInput"
+            class="composer-input"
+            rows="1"
+            placeholder="Nhập câu hỏi về giáo trình, bài giảng... (Enter để gửi, Shift+Enter xuống dòng)"
+          ></textarea>
+          <button id="sendBtn" class="btn-primary" type="submit">Gửi</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="js/chat.js"></script>
+</body>
+</html>

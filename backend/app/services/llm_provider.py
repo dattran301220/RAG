@@ -147,5 +147,5 @@ class OllamaService:
                     continue
 
 
-# Khởi tạo singleton instance dùng chung toàn hệ thống
-ollama_service = OllamaService()
+# Khởi tạo singleton instance dùng chung toàn hệ thống (timeout 180s cho model LLM nặng)
+ollama_service = OllamaService(timeout=180.0)

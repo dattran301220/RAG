@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị Kho Tài liệu — Academic RAG Portal</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand">
+      <span class="brand-badge">AI</span>
+      <span>Academic RAG Portal</span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="index.html" class="nav-link">Hỏi đáp Sinh viên</a>
+      <a href="admin.html" class="nav-link active">Quản trị Tài liệu</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="health-pill">
+        <span id="healthDot" class="health-dot"></span>
+        <span id="healthText">Đang kiểm tra...</span>
+      </div>
+      <button id="themeToggle" class="btn-icon" type="button">Chế độ tối</button>
+    </div>
+  </header>
+
+  <main class="admin-container">
+    <section class="card">
+      <div class="card-header">
+        <h2>Tải lên Tài liệu Học thuật</h2>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Hỗ trợ: PDF, DOCX, TXT, MD</span>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        <strong>Kéo thả tệp vào đây hoặc bấm để chọn tệp</strong>
+        <p id="selectedFileLabel">Chưa chọn tệp nào</p>
+        <input id="fileInput" type="file" accept=".pdf,.docx,.txt,.md" hidden />
+      </div>
+
+      <div class="upload-controls">
+        <div class="form-group">
+          <label for="uploadCourseId">Mã môn học (course_id — tùy chọn)</label>
+          <input
+            id="uploadCourseId"
+            class="input-control"
+            type="text"
+            placeholder="Để trống nếu là tài liệu chung..."
+          />
+        </div>
+        <button id="uploadBtn" class="btn-primary" type="button" disabled>Tải lên & Nạp tri thức</button>
+      </div>
+
+      <div id="uploadAlert" class="alert-banner"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Danh sách Tài liệu trong Kho Tri thức</h2>
+        <div style="display: flex; gap: 10px; align-items: center;">
+          <input
+            id="filterCourseInput"
+            class="input-control"
+            type="text"
+            placeholder="Lọc theo course_id..."
+            style="width: 210px;"
+          />
+          <button id="refreshBtn" class="btn-icon" type="button">Làm mới</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tên tài liệu</th>
+              <th>Định dạng</th>
+              <th>Dung lượng</th>
+              <th>Môn học</th>
+              <th>Số đoạn (Chunks)</th>
+              <th>Trạng thái</th>
+              <th>Hành động</th>
+            </tr>
+          </thead>
+          <tbody id="docsTableBody">
+            <tr>
+              <td colspan="7" style="text-align: center; color: var(--text-muted);">Đang tải dữ liệu...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

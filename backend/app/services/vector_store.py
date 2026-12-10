@@ -38,7 +38,7 @@ class VectorStoreService:
     def client(self) -> QdrantClient:
         """Khởi tạo kết nối Qdrant Client theo cơ chế Lazy Loading để tối ưu hiệu năng."""
         if self._client is None:
-            self._client = QdrantClient(host=self.host, port=self.port, check_compatibility=False)
+            self._client = QdrantClient(host=self.host, port=self.port)
         return self._client
 
     @client.setter
@@ -119,6 +119,7 @@ class VectorStoreService:
         Tìm kiếm các đoạn văn có độ tương đồng ngữ nghĩa cao nhất với câu hỏi.
         Hỗ trợ lọc metadata theo course_id nếu được cung cấp.
         """
+        self.ensure_collection_exists()
         query_filter = None
         if course_id:
             query_filter = models.Filter(
@@ -162,6 +163,7 @@ class VectorStoreService:
         """
         Xóa toàn bộ vector chunks thuộc về một tài liệu cụ thể khỏi Qdrant.
         """
+        self.ensure_collection_exists()
         self.client.delete(
             collection_name=self.collection_name,
             points_selector=models.FilterSelector(
