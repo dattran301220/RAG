@@ -10,6 +10,8 @@ __pycache__/
 *$py.class
 *.so
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .coverage
 htmlcov/
 build/
@@ -53,7 +55,6 @@ celerybeat-schedule*
 .agents/
 specs/
 .specify/
-
-
-
+design-system/
+node_modules/
 

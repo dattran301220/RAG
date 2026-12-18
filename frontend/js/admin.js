@@ -19,6 +19,12 @@ const uploadAlert = document.getElementById("uploadAlert");
 const filterCourseInput = document.getElementById("filterCourseInput");
 const refreshBtn = document.getElementById("refreshBtn");
 const docsTableBody = document.getElementById("docsTableBody");
+const kpiTotalDocs = document.getElementById("kpiTotalDocs");
+const kpiCompletedDocs = document.getElementById("kpiCompletedDocs");
+const kpiPendingDocs = document.getElementById("kpiPendingDocs");
+const kpiTotalChunks = document.getElementById("kpiTotalChunks");
+
+const uploadBtnDefaultHtml = uploadBtn.innerHTML;
 
 let selectedFile = null;
 let pollTimer = null;
@@ -61,6 +67,13 @@ function setFile(file) {
 
 dropzone.addEventListener("click", () => fileInput.click());
 
+dropzone.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    fileInput.click();
+  }
+});
+
 fileInput.addEventListener("change", () => {
   if (fileInput.files && fileInput.files[0]) {
     setFile(fileInput.files[0]);
@@ -101,7 +114,7 @@ uploadBtn.addEventListener("click", async () => {
     showAlert(err.message, "error");
     uploadBtn.disabled = false;
   } finally {
-    uploadBtn.textContent = "Tải lên & Nạp tri thức";
+    uploadBtn.innerHTML = uploadBtnDefaultHtml;
   }
 });
 
@@ -164,6 +177,20 @@ async function loadDocuments() {
   try {
     const docs = await listDocuments(filterCourseInput.value.trim());
     renderRows(docs);
+
+    if (kpiTotalDocs) kpiTotalDocs.textContent = String(docs.length);
+    if (kpiCompletedDocs) {
+      kpiCompletedDocs.textContent = String(docs.filter((d) => d.status === "COMPLETED").length);
+    }
+    if (kpiPendingDocs) {
+      kpiPendingDocs.textContent = String(
+        docs.filter((d) => d.status === "PENDING" || d.status === "PROCESSING").length
+      );
+    }
+    if (kpiTotalChunks) {
+      const totalChunks = docs.reduce((sum, d) => sum + Number(d.chunks_count || 0), 0);
+      kpiTotalChunks.textContent = String(totalChunks);
+    }
 
     const hasActive = docs.some((d) => d.status === "PENDING" || d.status === "PROCESSING");
     if (hasActive && !pollTimer) {

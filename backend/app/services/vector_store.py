@@ -1,7 +1,9 @@
 import uuid
 from dataclasses import dataclass, field
 from typing import Dict, Any, Optional, List
+import httpx
 from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import UnexpectedResponse
 from app.core.config import settings
 
 
@@ -131,13 +133,53 @@ class VectorStoreService:
                 ]
             )
 
-        scored_points = self.client.search(
-            collection_name=self.collection_name,
-            query_vector=query_vector,
-            limit=top_k,
-            score_threshold=score_threshold,
-            query_filter=query_filter,
-        )
+        scored_points: List[Any] = []
+        if hasattr(self.client, "query_points"):
+            try:
+                response = self.client.query_points(
+                    collection_name=self.collection_name,
+                    query=query_vector,
+                    limit=top_k,
+                    score_threshold=score_threshold,
+                    query_filter=query_filter,
+                )
+                scored_points = response.points
+            except UnexpectedResponse as exc:
+                if exc.status_code != 404:
+                    raise
+                # Fallback cho Qdrant server <= v1.9.x (chưa có endpoint /points/query)
+                body: Dict[str, Any] = {
+                    "vector": query_vector,
+                    "limit": top_k,
+                    "score_threshold": score_threshold,
+                    "with_payload": True,
+                }
+                if query_filter is not None:
+                    body["filter"] = query_filter.model_dump(exclude_none=True)
+                res = httpx.post(
+                    f"http://{self.host}:{self.port}/collections/{self.collection_name}/points/search",
+                    json=body,
+                    timeout=30.0,
+                )
+                res.raise_for_status()
+                raw_points = res.json().get("result", [])
+                scored_points = [
+                    models.ScoredPoint(
+                        id=pt["id"],
+                        version=pt.get("version", 0),
+                        score=pt["score"],
+                        payload=pt.get("payload"),
+                    )
+                    for pt in raw_points
+                ]
+        else:
+            scored_points = self.client.search(
+                collection_name=self.collection_name,
+                query_vector=query_vector,
+                limit=top_k,
+                score_threshold=score_threshold,
+                query_filter=query_filter,
+            )
 
         results: List[ScoredChunkResult] = []
         for pt in scored_points:

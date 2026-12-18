@@ -8,33 +8,138 @@
 </head>
 <body>
   <header class="topbar">
-    <a href="index.html" class="brand">
-      <span class="brand-badge">AI</span>
-      <span>Academic RAG Portal</span>
-    </a>
+    <div class="topbar-left">
+      <a href="index.html" class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Academic RAG</span>
+          <span class="brand-sub">Knowledge Portal</span>
+        </span>
+      </a>
+    </div>
 
-    <nav class="nav-links">
-      <a href="index.html" class="nav-link">Hỏi đáp Sinh viên</a>
-      <a href="admin.html" class="nav-link active">Quản trị Tài liệu</a>
+    <nav class="nav-links" aria-label="Điều hướng chính">
+      <a href="index.html" class="nav-link">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Hỏi đáp Sinh viên</span>
+      </a>
+      <a href="admin.html" class="nav-link active" aria-current="page">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+        </svg>
+        <span>Quản trị Tài liệu</span>
+      </a>
     </nav>
 
     <div class="topbar-actions">
-      <div class="health-pill">
-        <span id="healthDot" class="health-dot"></span>
+      <div class="health-pill" title="Trạng thái kết nối hệ thống RAG">
+        <span id="healthDot" class="health-dot" aria-hidden="true"></span>
         <span id="healthText">Đang kiểm tra...</span>
       </div>
-      <button id="themeToggle" class="btn-icon" type="button">Chế độ tối</button>
+      <button id="themeToggle" class="btn-icon" type="button" aria-label="Chuyển giao diện sáng/tối">
+        Chế độ tối
+      </button>
     </div>
   </header>
 
   <main class="admin-container">
+    <div class="admin-header">
+      <div>
+        <h1>Quản trị Kho Tri thức Học thuật</h1>
+        <p>Tải lên giáo trình, theo dõi tiến trình tách đoạn (chunking) và lập chỉ mục vector trên Qdrant.</p>
+      </div>
+    </div>
+
+    <!-- KPI / Status Strip -->
+    <section class="kpi-strip" aria-label="Thống kê kho tài liệu">
+      <article class="kpi-card">
+        <div>
+          <div class="kpi-label">Tổng tài liệu</div>
+          <div id="kpiTotalDocs" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-icon" aria-hidden="true">
+          <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div>
+          <div class="kpi-label">Đã sẵn sàng</div>
+          <div id="kpiCompletedDocs" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-icon success" aria-hidden="true">
+          <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div>
+          <div class="kpi-label">Đang xử lý</div>
+          <div id="kpiPendingDocs" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-icon warning" aria-hidden="true">
+          <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div>
+          <div class="kpi-label">Tổng số đoạn (Chunks)</div>
+          <div id="kpiTotalChunks" class="kpi-value">0</div>
+        </div>
+        <div class="kpi-icon" aria-hidden="true">
+          <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+          </svg>
+        </div>
+      </article>
+    </section>
+
+    <!-- Upload Card -->
     <section class="card">
       <div class="card-header">
-        <h2>Tải lên Tài liệu Học thuật</h2>
-        <span style="font-size: 0.85rem; color: var(--text-muted);">Hỗ trợ: PDF, DOCX, TXT, MD</span>
+        <h2>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Tải lên Tài liệu Học thuật
+        </h2>
+        <div class="format-pills" aria-label="Định dạng hỗ trợ">
+          <span class="format-pill">PDF</span>
+          <span class="format-pill">DOCX</span>
+          <span class="format-pill">TXT</span>
+          <span class="format-pill">MD</span>
+        </div>
       </div>
 
-      <div id="dropzone" class="dropzone">
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả tệp tài liệu">
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
         <strong>Kéo thả tệp vào đây hoặc bấm để chọn tệp</strong>
         <p id="selectedFileLabel">Chưa chọn tệp nào</p>
         <input id="fileInput" type="file" accept=".pdf,.docx,.txt,.md" hidden />
@@ -50,24 +155,47 @@
             placeholder="Để trống nếu là tài liệu chung..."
           />
         </div>
-        <button id="uploadBtn" class="btn-primary" type="button" disabled>Tải lên & Nạp tri thức</button>
+        <button id="uploadBtn" class="btn-primary" type="button" disabled>
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 16 12 12 8 16"></polyline>
+            <line x1="12" y1="12" x2="12" y2="21"></line>
+            <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path>
+          </svg>
+          Tải lên &amp; Nạp tri thức
+        </button>
       </div>
 
-      <div id="uploadAlert" class="alert-banner"></div>
+      <div id="uploadAlert" class="alert-banner" role="status" aria-live="polite"></div>
     </section>
 
+    <!-- Documents Table Card -->
     <section class="card">
       <div class="card-header">
-        <h2>Danh sách Tài liệu trong Kho Tri thức</h2>
-        <div style="display: flex; gap: 10px; align-items: center;">
+        <h2>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          Danh sách Tài liệu trong Kho Tri thức
+        </h2>
+        <div class="table-toolbar">
+          <label for="filterCourseInput" class="sr-only">Lọc theo mã môn học</label>
           <input
             id="filterCourseInput"
             class="input-control"
             type="text"
             placeholder="Lọc theo course_id..."
-            style="width: 210px;"
           />
-          <button id="refreshBtn" class="btn-icon" type="button">Làm mới</button>
+          <button id="refreshBtn" class="btn-icon" type="button">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            Làm mới
+          </button>
         </div>
       </div>
 

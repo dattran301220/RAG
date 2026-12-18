@@ -13,8 +13,33 @@ const topKRange = document.getElementById("topKRange");
 const topKVal = document.getElementById("topKVal");
 const thresholdRange = document.getElementById("thresholdRange");
 const thresholdVal = document.getElementById("thresholdVal");
+const sidebarToggle = document.getElementById("sidebarToggle");
+const chatSidebar = document.getElementById("chatSidebar");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 
 let isStreaming = false;
+
+function setSidebarOpen(open) {
+  if (!chatSidebar || !sidebarBackdrop || !sidebarToggle) return;
+  chatSidebar.classList.toggle("open", open);
+  sidebarBackdrop.classList.toggle("open", open);
+  sidebarToggle.setAttribute("aria-expanded", String(open));
+}
+
+if (sidebarToggle) {
+  sidebarToggle.addEventListener("click", () => {
+    const isOpen = chatSidebar.classList.contains("open");
+    setSidebarOpen(!isOpen);
+  });
+}
+
+if (sidebarBackdrop) {
+  sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") setSidebarOpen(false);
+});
 
 topKRange.addEventListener("input", () => {
   topKVal.textContent = topKRange.value;
@@ -27,8 +52,16 @@ thresholdRange.addEventListener("input", () => {
 document.querySelectorAll(".sample-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     questionInput.value = btn.dataset.prompt || "";
+    questionInput.style.height = "auto";
+    questionInput.style.height = `${Math.min(questionInput.scrollHeight, 160)}px`;
+    setSidebarOpen(false);
     questionInput.focus();
   });
+});
+
+questionInput.addEventListener("input", () => {
+  questionInput.style.height = "auto";
+  questionInput.style.height = `${Math.min(questionInput.scrollHeight, 160)}px`;
 });
 
 questionInput.addEventListener("keydown", (e) => {
@@ -143,6 +176,7 @@ chatForm.addEventListener("submit", async (e) => {
   isStreaming = true;
   sendBtn.disabled = true;
   questionInput.value = "";
+  questionInput.style.height = "auto";
 
   appendUserMessage(question);
   const { contentEl, citationsBox } = createAssistantMessageShell();
