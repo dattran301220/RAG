@@ -1,8 +1,7 @@
-import io
+from typing import BinaryIO
 from minio import Minio
 from minio.error import S3Error
 from app.core.config import settings
-from typing import BinaryIO, Optional
 
 
 class StorageService:
@@ -27,7 +26,7 @@ class StorageService:
         except S3Error as e:
             print(f"[MinIO Error] Không thể kiểm tra/tạo bucket: {e}")
             raise e
-    
+
     def upload_file(
         self,
         file_data: BinaryIO,
@@ -54,6 +53,7 @@ class StorageService:
         except S3Error as e:
             print(f"[MinIO Error] Upload file {object_name} thất bại: {e}")
             raise e
+
     def download_file(self, object_name: str, file_path: str) -> None:
         """Tải file từ MinIO về ổ đĩa cục bộ của Worker để cắt chunk"""
         try:
@@ -65,6 +65,7 @@ class StorageService:
         except S3Error as e:
             print(f"[MinIO Error] Download file {object_name} thất bại: {e}")
             raise e
+
     def get_file_bytes(self, object_name: str) -> bytes:
         """Đọc trực tiếp nội dung file thành mảng byte trong bộ nhớ (RAM)"""
         response = None
@@ -78,6 +79,7 @@ class StorageService:
             if response:
                 response.close()
                 response.release_conn()
+
     def delete_file(self, object_name: str) -> bool:
         """Xóa file khỏi MinIO khi người dùng xóa tài liệu"""
         try:
@@ -86,6 +88,7 @@ class StorageService:
         except S3Error as e:
             print(f"[MinIO Error] Xóa file {object_name} thất bại: {e}")
             return False
+
+
 # Tạo đối tượng Singleton để các nơi khác tái sử dụng kết nối
 storage_service = StorageService()
-    
