@@ -134,7 +134,7 @@ class VectorStoreService:
             )
 
         scored_points: List[Any] = []
-        if hasattr(self.client, "query_points"):
+        if isinstance(self.client, QdrantClient) and hasattr(self.client, "query_points"):
             try:
                 response = self.client.query_points(
                     collection_name=self.collection_name,
